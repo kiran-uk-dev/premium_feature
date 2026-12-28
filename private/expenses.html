@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Expense Tracker</title>
+    <link rel="stylesheet" href="/expenses.css">
+    <link rel="icon" href="data: ,">
+</head>
+<body>
+    <main class="container">
+        <header>
+            <h1>Expense Tracker</h1>
+            <button id="buy-premium-btn" type="button">Buy Premium Membership</button>
+        </header>
+
+        <form id="expenseForm">
+            <label for="amount">Amount </label>
+            <input id="amount" type="number" min="0.01" max="99999999.99" step="0.01" required>
+
+            <label for="description">Description</label>
+            <input id="description" type="text" maxlength="255" required>
+
+            <label for="category">Category</label>
+            <select id="category" required>
+                <option value="">Select category</option>
+                <option>Food</option>
+                <option>Petrol</option>
+                <option>Shopping</option>
+                <option>Movie</option>
+                <option>Travel</option>
+                <option>Other</option>
+            </select>
+
+            <button type="submit">Add Expense</button>
+        </form>
+
+        <p id="message" role="status"></p>
+
+        <h2>Expense History</h2>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Amount</th>
+                        <th>Description</th>
+                        <th>Category</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="expenseList"></tbody>
+            </table>
+        </div>
+          <section id="leaderboard-section">
+            <h2>User Expense Leaderboard</h2>
+            <button id="show-leaderboard-btn" type="button">Show Leaderboard</button>
+            <ul id="leaderboard-list"></ul>
+        </section>
+         <div id="premium-banner" class="hidden">You are a premium user now</div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+    <script src="/expenses.js"></script>
+</body>
+</html>
