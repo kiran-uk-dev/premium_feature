@@ -1,4 +1,5 @@
 const User = require('../models/user');
+const Expense = require('../models/expense');
 
 const getUserLeaderboard = async (req, res) => {
     try {
@@ -7,14 +8,19 @@ const getUserLeaderboard = async (req, res) => {
                 'id',
                 'name',
                 [
-                    User.sequelize.literal(`(
-                        SELECT COALESCE(SUM(amount), 0)
-                        FROM expenses
-                        WHERE expenses.user_id = user.id
-                    )`),
+                    User.sequelize.fn(
+                        'COALESCE',
+                        User.sequelize.fn('SUM', User.sequelize.col('expenses.amount')),
+                        0
+                    ),
                     'totalExpenses'
                 ]
             ],
+            include: [{
+                model: Expense,
+                attributes: [] // Only join for the SUM calculation, don't fetch individual rows
+            }],
+            group: ['user.id', 'user.name'],
             order: [[User.sequelize.literal('totalExpenses'), 'DESC']]
         });
 
