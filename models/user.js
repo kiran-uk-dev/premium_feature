@@ -24,7 +24,12 @@ const User = sequelize.define('user', {
     isPremiumUser: {
     type: DataTypes.BOOLEAN,
     defaultValue: false
-}
+},
+       totalExpenses: {
+        type: DataTypes.INTEGER, 
+        defaultValue: 0,
+        allowNull: false
+    }
 
 }, {
     timestamps: false

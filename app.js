@@ -35,8 +35,27 @@ app.use('/api/auth', userRoutes);
 app.use('/api/expenses', expenseRoutes);
 app.use('/api/purchase', paymentRoutes);
 app.use('/api/premium', premiumRoutes);
+
 sequelize.sync({ alter: true })
-    .then(() => {
+    .then(async () => {
+        const totals = await Expense.findAll({
+            attributes: [
+                'user_id',
+                [sequelize.fn('SUM', sequelize.col('amount')), 'total']
+            ],
+            group: ['user_id'],
+            raw: true
+        });
+
+        await Promise.all(
+            totals.map((item) =>
+                User.update(
+                    { totalExpenses: item.total },
+                    { where: { id: item.user_id } }
+                )
+            )
+        );
+
         app.listen(3000, () => {
             console.log('Server running on http://localhost:3000');
         });

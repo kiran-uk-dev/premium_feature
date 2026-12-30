@@ -1,5 +1,5 @@
 const Expense = require('../models/expense');
-
+const User = require('../models/user');
 const categories = [
     'Food',
     'Petrol',
@@ -10,37 +10,48 @@ const categories = [
 ];
 
 const addExpense = async (req, res) => {
+    const { amount, description, category } = req.body;
+    const value = Number(amount);
+
+    if (
+        !Number.isFinite(value) ||
+        value < 0.01 ||
+        value > 99999999.99 ||
+        typeof description !== 'string' ||
+        !description.trim() ||
+        description.trim().length > 255 ||
+        !categories.includes(category)
+    ) {
+        return res.status(400).json({
+            message: 'Enter valid expense details'
+        });
+    }
+
+const t = await User.sequelize.transaction();
     try {
-        const { amount, description, category } = req.body;
-        const value = Number(amount);
+        const formattedAmount = Number(value.toFixed(2));
 
-        if (
-            !Number.isFinite(value) ||
-            value < 0.01 ||
-            value > 99999999.99 ||
-            typeof description !== 'string' ||
-            !description.trim() ||
-            description.trim().length > 255 ||
-            !categories.includes(category)
-        ) {
-            return res.status(400).json({
-                message: 'Enter valid expense details'
-            });
-        }
-
-     
         const newExpense = await Expense.create({
-            user_id: req.user.userId, 
+            user_id: req.user.userId,
             amount: value.toFixed(2),
             description: description.trim(),
             category: category
+        }, { transaction: t });
+
+        await User.increment('totalExpenses', {
+            by: formattedAmount,
+            where: { id: req.user.userId },
+            transaction: t
         });
+
+        await t.commit();
 
         return res.status(201).json({
             message: 'Expense added successfully',
             expense: newExpense
         });
     } catch (error) {
+        await t.rollback();
         console.error(error);
 
         return res.status(500).json({
@@ -51,7 +62,6 @@ const addExpense = async (req, res) => {
 
 const getExpenses = async (req, res) => {
     try {
-       
         const expenses = await Expense.findAll({
             where: { user_id: req.user.userId },
             attributes: ['id', 'amount', 'description', 'category'],
@@ -69,25 +79,40 @@ const getExpenses = async (req, res) => {
 };
 
 const deleteExpense = async (req, res) => {
+const t = await User.sequelize.transaction();
     try {
-        
-        const deletedCount = await Expense.destroy({
+        const expense = await Expense.findOne({
             where: {
                 id: req.params.id,
                 user_id: req.user.userId
-            }
+            },
+            transaction: t
         });
 
-        if (deletedCount === 0) {
+        if (!expense) {
+            await t.rollback();
             return res.status(404).json({
                 message: 'Expense not found'
             });
         }
 
+        const expenseAmount = Number(expense.amount);
+
+        await expense.destroy({ transaction: t });
+
+        await User.decrement('totalExpenses', {
+            by: expenseAmount,
+            where: { id: req.user.userId },
+            transaction: t
+        });
+
+        await t.commit();
+
         return res.status(200).json({
             message: 'Expense deleted successfully'
         });
     } catch (error) {
+        await t.rollback();
         console.error(error);
 
         return res.status(500).json({
