@@ -95,7 +95,6 @@ const t = await User.sequelize.transaction();
                 message: 'Expense not found'
             });
         }
-
         const expenseAmount = Number(expense.amount);
 
         await expense.destroy({ transaction: t });
